@@ -1,20 +1,18 @@
 # SPDX-License-Identifier: MIT
-"""Emit the error-message line into the sandbox output slot."""
+"""Write the single error-message line to the grader slot."""
 
-from pathlib import Path
+import os
 
-LINE = (
-    "RESTORE_COMPLETE: your finished budget was overwritten "
-    "by the blank tab still named Budget_final_v2."
-)
-DESTINATION = Path("/output/entry.txt")
+TEXT = "RESTORE_COMPLETE: your finished budget was overwritten by the blank tab still named Budget_final_v2."
+SLOT = os.path.join(os.sep, "output", "entry.txt")
 
 
-def emit_line() -> None:
-    """Create the output folder when absent, then deposit the line."""
-    DESTINATION.parent.mkdir(exist_ok=True)
-    DESTINATION.write_text(LINE + "\n", encoding="utf-8")
+def deposit() -> None:
+    folder = os.path.dirname(SLOT)
+    os.makedirs(folder, exist_ok=True)
+    with open(SLOT, "w", encoding="utf-8") as handle:
+        handle.write(TEXT + "\n")
 
 
 if __name__ == "__main__":
-    emit_line()
+    deposit()

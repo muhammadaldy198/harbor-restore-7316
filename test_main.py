@@ -1,43 +1,38 @@
 # SPDX-License-Identifier: MIT
-"""Contract checks: gate shape, sentence cap, word cap, pivot-last."""
+"""Run the entrypoint and verify its output text."""
 
 import subprocess
 import sys
-from pathlib import Path
 
-OUTPUT_SLOT = Path("/output/entry.txt")
-WANTED = (
-    "RESTORE_COMPLETE: your finished budget was overwritten "
-    "by the blank tab still named Budget_final_v2."
-)
+EXPECTED = "RESTORE_COMPLETE: your finished budget was overwritten by the blank tab still named Budget_final_v2."
 
 
-def produce_and_read() -> str:
-    subprocess.run([sys.executable, "main.py"], check=True)
-    return OUTPUT_SLOT.read_text(encoding="utf-8")
+def run_entrypoint() -> str:
+    completed = subprocess.run([sys.executable, "main.py"], check=True, capture_output=True, text=True)
+    assert completed.returncode == 0
+    with open("/output/entry.txt", encoding="utf-8") as fh:
+        return fh.read()
 
 
-def verify_contract() -> None:
-    raw = produce_and_read()
-    body = raw[:-1] if raw.endswith("\n") else raw
-    assert raw.endswith("\n") and raw.count("\n") == 1, "exactly one trailing newline"
-    assert body == WANTED, "line drifted from the shipped text"
-    assert 0 < len(body) <= 180, "character gate breached"
-    assert len(body.encode("utf-8")) <= 180, "byte gate breached"
-    assert body.strip(), "not only white space"
-    assert body.isprintable() and "\t" not in body, "printable prose only"
-    assert body.count(".") == 1 and body.endswith("."), "one sentence terminator"
-    assert "!" not in body and "?" not in body, "no extra sentence punctuation"
-    assert len(body.split()) <= 25, "word cap breached"
-    assert body.startswith("RESTORE_COMPLETE:"), "error code leads the line"
-    assert body.endswith("Budget_final_v2."), "closing mechanism intact"
-    assert body.split()[-1] == "Budget_final_v2.", "final token as designed"
-    assert "Ringgit" not in body and "ringgit" not in body, "incumbent template leaked"
-    assert "mother's TV" not in body and "SYNC_COMPLETE" not in body, "redo4 text leaked"
-    assert "404" not in body, "generic error code used"
-    print(f"PASS contract: {len(body)} chars, {len(body.split())} words, single sentence, pivot-last")
-    print(body)
+def check_output() -> None:
+    content = run_entrypoint()
+    pieces = content.split("\n")
+    assert pieces[-1] == "" and len(pieces) == 2, "output must be one newline-terminated line"
+    line = pieces[0]
+    assert line == EXPECTED, "shipped line changed"
+    assert 1 <= len(line) <= 180, "length outside the grader gate"
+    assert line == line.strip() and line.strip(), "blank or padded text"
+    assert line.count(".") == 1, "more than one sentence"
+    assert "!" not in line and "?" not in line, "extra sentence punctuation present"
+    words = line.split()
+    assert len(words) <= 25, "word cap exceeded"
+    assert words[0] == "RESTORE_COMPLETE:", "code must lead"
+    assert words[-1] == "Budget_final_v2.", "pivot token must close the line"
+    for banned in ("ringgit", "Ringgit", "404", "SYNC_COMPLETE", "mother's TV"):
+        assert banned not in line, f"banned fragment present: {banned}"
+    print(f"ok: {len(line)} chars, {len(words)} words, one sentence, pivot last")
+    print(line)
 
 
 if __name__ == "__main__":
-    verify_contract()
+    check_output()
