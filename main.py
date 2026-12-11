@@ -11,7 +11,7 @@ def deposit() -> None:
     folder = os.path.dirname(SLOT)
     os.makedirs(folder, exist_ok=True)
     with open(SLOT, "w", encoding="utf-8") as handle:
-        handle.write(TEXT + "\n")
+        handle.write(f"{TEXT}\n")
 
 
 if __name__ == "__main__":
